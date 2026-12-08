@@ -194,19 +194,32 @@
   }
   function renderScene(time,dt){
     if(!model)return;const r=ROOMS[model.room],p=model.player;ctx.clearRect(0,0,1280,720);
-    const bg=images[r.bg];if(bg){const targetRatio=1280/720,naturalRatio=bg.width/bg.height;let sx=0,sy=0,sw=bg.width,sh=bg.height;if(naturalRatio>targetRatio){sw=bg.height*targetRatio;sx=(bg.width-sw)/2;}else{sh=bg.width/targetRatio;sy=(bg.height-sh)*.4;}ctx.drawImage(bg,sx,sy,sw,sh,-13-(p.x-640)*.013,-7,1306,734);}else{ctx.fillStyle='#193239';ctx.fillRect(0,0,1280,720);}
+    const bg=images[r.bg];if(bg){const targetRatio=1280/720,naturalRatio=bg.width/bg.height;let sx=0,sy=0,sw=bg.width,sh=bg.height;if(naturalRatio>targetRatio){sw=bg.height*targetRatio;sx=(bg.width-sw)/2;}else{sh=bg.width/targetRatio;sy=(bg.height-sh)*.4;}ctx.drawImage(bg,sx,sy,sw,sh,model.room==='channel'?-13:-13-(p.x-640)*.013,-7,1306,734);}else{ctx.fillStyle='#193239';ctx.fillRect(0,0,1280,720);}
     ctx.fillStyle=r.day?'#142a352b':'#03182752';ctx.fillRect(0,0,1280,720);const haze=ctx.createLinearGradient(0,200,0,720);haze.addColorStop(0,'#07202a00');haze.addColorStop(1,'#0b202bd0');ctx.fillStyle=haze;ctx.fillRect(0,0,1280,720);environment(time);
-    for(const g of r.ground)drawSurface(g,r.day);for(const o of r.platforms)drawPlatform(o,r.day);
+    for(const g of r.ground)drawSurface(g,r.day);for(const o of r.platforms){if(o.hidden)continue;if(model.room==='channel'&&bg)drawChannelRock(bg,o);else drawPlatform(o,r.day);}
     for(const g of r.groups||[]){const state=model.group(g.id),d=state.human&&g.humanDraw?g.humanDraw:g.draw;if(state.human){drawFit(g.human,d.x,d.y,d.w,d.h);if(g.humanRect.oneWay){ctx.strokeStyle='#d7c18b';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(g.humanRect.x,g.humanRect.y);ctx.lineTo(g.humanRect.x+g.humanRect.w,g.humanRect.y);ctx.stroke();}}else{if(g.wild==='water_strip'){drawWater(g.humanRect.x,Math.min(640,g.humanRect.y+30),g.humanRect.w,90,time);}else drawFit(g.wild,d.x,d.y,d.w,d.h);for(const o of g.wildPlatforms)drawPlatform(o,false);}
       glowing(g.anchor[0],g.anchor[1],state.human?'#ddb66b':'#8cbdb0',18);ctx.strokeStyle=state.pending?'#e5c68e99':state.human?'#d8b77488':'#8fc6b588';ctx.lineWidth=1;ctx.beginPath();ctx.arc(g.anchor[0],g.anchor[1],6,0,Math.PI*2);ctx.stroke();}
     for(const o of r.objects){groundShadow(o.x,o.y,Math.min(45,o.w*.35),.2);drawFit(o.id,o.x,o.y,o.w,o.h);}
     if(model.room==='town'){glowing(890,330,'#e9cb7f',model.flags.ledger_found?0:26);if(!model.flags.ledger_found)drawFit('old_contract',890,345,48,38);sign(930,220,'账册木匣');}
     if(model.room==='courtyard'){sign(40,375,'离岸灯柱');sign(340,375,'桥边灯柱');sign(1080,290,'屋顶 → 旧河道');drawFit('river_diagram',150,555,110,60);}
     if(model.room==='channel'){
+      const back=r.interactions.find(interaction=>interaction.id==='return_courtyard');
+      sign(back.x+30,back.y-108,'‹ '+back.label);
       drawFit('river_diagram',240,590,150,80);drawFit('water_gauge',565,642,35,155);
       const wy=636-model.waterLevel*128;drawWater(570,wy,240,640-wy,time);
       if(!model.flags.old_contract_found){drawFit('old_contract',640,625,66,45,model.waterLevel>.12?.4:1);glowing(640,605,'#edc781',model.waterLevel>.12?8:22);}
-      drawWaterFlow(time);sign(1090,385,'高处可绕行');
+      const inlet=r.groups.find(group=>group.id==='water_inlet');
+      if(!model.group(inlet.id).human)drawChannelInflow(inlet.draw.x,inlet.draw.y-4,wy,time);
+      sign(inlet.draw.x,265,'上游 · '+(model.group(inlet.id).human?'封石':'来水'));
+      sign(670,415,'下游一 · '+(model.group('water_outlet_a').human?'堵':'通'));
+      sign(760,488,'下游二 · '+(model.group('water_outlet_b').human?'堵':'通'));
+      if(bg){
+        for(const platform of r.platforms){
+          if(platform.art!=='pool_barrier')continue;
+          ctx.drawImage(bg,1517,280,62,240,platform.x,platform.y,platform.w,640-platform.y);
+        }
+      }
+      sign(1090,385,'高处可绕行');
     }
     if(model.room==='grain'){if(!model.carryGrain&&!model.flags.grain_moved)drawFit('grain_sacks',990,590,110,95);sign(150,425,model.flags.grain_moved?'存粮已上船':'撤离船');sign(990,440,'过冬的粮');}
     if(model.room==='sluice'){sign(340,380,'左岸灯柱');sign(760,380,'河中灯柱');drawFit(model.flags.sluice_open?'sluice_open':'sluice_closed',1235,610,90,230);drawFit('lever',1140,370,65,70);glowing(1140,330,'#e4c485',22);drawFit(model.flags.ladder_deployed?'escape_ladder':'escape_ladder_folded',1100,model.flags.ladder_deployed?610:365,86,model.flags.ladder_deployed?260:100);sign(905,588,'墙脚矮道');}
@@ -254,8 +267,61 @@
     drawFit('shade_panel',model.shadeX,y,s.w,s.h);ctx.save();ctx.strokeStyle='#101f25aa';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(model.shadeX-s.w*.35,y-5);ctx.lineTo(model.shadeX+s.w*.35,y-5);ctx.stroke();for(const dx of [-s.w*.32,s.w*.32])wheel(model.shadeX+dx,y+1,7,model.shadeMotion/7);ctx.restore();
     drawWinch(s.control[0],s.control[1],model.shadeControl&&model.shadeControl.axis==='horizontal');if(!model.shadeControl)sign(s.control[0],s.control[1]-85,'横移绞盘');
   }
-  function drawWaterFlow(time){const states=[model.group('water_inlet').human,model.group('water_outlet_a').human,model.group('water_outlet_b').human];sign(350,265,'上游 · '+(states[0]?'封石':'来水'));sign(670,415,'下游一 · '+(states[1]?'堵':'通'));sign(760,488,'下游二 · '+(states[2]?'堵':'通'));ctx.save();const paths=[[[350,415],[560,460],[640,550]],[[660,550],[670,570],[830,610]],[[640,625],[760,625],[830,625]]];for(let i=0;i<paths.length;i++){const points=paths[i];ctx.strokeStyle=states[i]?'#8ba19855':'#7fc9c9bb';ctx.lineWidth=states[i]?1:3;ctx.setLineDash(states[i]?[3,5]:[10,9]);ctx.lineDashOffset=-time*24;ctx.beginPath();points.forEach(([x,y],n)=>n?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();if(!states[i]){const [x,y]=points[2];ctx.setLineDash([]);ctx.fillStyle='#abd9d2';ctx.beginPath();ctx.moveTo(x+5,y);ctx.lineTo(x-5,y-4);ctx.lineTo(x-5,y+4);ctx.fill();}}ctx.restore();}
-
+  function drawChannelRock(bg, platform){
+    const left = platform.x < 1000;
+    const [sx,sy,sw,sh] = left ? [594,457,298,187] : [1428,532,154,112];
+    const outline = left
+      ? [[0,8],[16,2],[125,0],[259,3],[265,27],[283,34],[298,82],[292,117],[270,144],[255,187],[0,187]]
+      : [[0,5],[53,0],[142,5],[151,12],[154,112],[0,112]];
+    ctx.save();
+    ctx.translate(platform.x,platform.y);
+    ctx.scale(platform.w/sw,(640-platform.y)/sh);
+    ctx.beginPath();
+    outline.forEach(([x,y],i)=>i===0?ctx.moveTo(x,y):ctx.lineTo(x,y));
+    ctx.closePath();
+    ctx.clip();
+    ctx.drawImage(bg,sx,sy,sw,sh,0,0,sw,sh);
+    ctx.restore();
+  }
+  function drawChannelInflow(x,y,surface,time){
+    const depth=surface-y;
+    if(depth<=0)return;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(x-11,y);
+    ctx.bezierCurveTo(x-9,y+depth*.3,x-5,surface-24,x-9,surface+2);
+    ctx.quadraticCurveTo(x,surface+5,x+9,surface+2);
+    ctx.bezierCurveTo(x+5,surface-24,x+9,y+depth*.3,x+11,y);
+    ctx.closePath();
+    ctx.clip();
+    const tint=ctx.createLinearGradient(x-11,0,x+11,0);
+    tint.addColorStop(0,'#335d6366');
+    tint.addColorStop(.45,'#79a9a5cb');
+    tint.addColorStop(1,'#335d6366');
+    ctx.fillStyle=tint;
+    ctx.fillRect(x-11,y,22,depth+5);
+    const {file,rect:[sx,sy,sw,sh]}=frames.water_strip;
+    if(images[file]){
+      ctx.translate(x,y);
+      ctx.rotate(Math.PI/2);
+      ctx.globalAlpha=.38;
+      const span=96;
+      for(let offset=(time*95)%span-span;offset<depth+5;offset+=span){
+        ctx.drawImage(images[file],sx+12,sy+24,sw-24,sh-48,offset,-13,span,26);
+      }
+    }
+    ctx.restore();
+    ctx.save();
+    for(let i=0;i<2;i++){
+      const phase=(time*1.55+i*.5)%1;
+      ctx.globalAlpha=.36*(1-phase);
+      ctx.strokeStyle='#a7d1c6';
+      ctx.beginPath();
+      ctx.ellipse(x,surface+3,8+phase*22,1+phase*3,0,0,TAU);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
   const nameMap={ferryman:'周叔',grain_keeper:'禾婶',teacher:'沈先生',child:'阿绫',tea_woman:'茶婆',craftsman:'陈墨',old_man:'老严',dupo_idle:'渡婆'};
   function drawNPC(a,t,speaking){
     const talking=!!speaking&&speaking===nameMap[a.id],base=a.id==='porter'?'grain_keeper':a.id;

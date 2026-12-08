@@ -26,7 +26,7 @@ function runner(plan){
   go(630);jumpTo(715);assert.equal(g.player.y,520);jumpTo(815);assert.equal(g.player.y,440);jumpTo(900);assert.equal(g.player.y,360);jumpTo(1015);assert.equal(g.player.y,350);go(1160);interact();room('channel');
   go(240);interact();assert.ok(g.flags.channel_inspected);go(520);interact();assert.equal(g.group('water_inlet').human,true);assert.equal(g.group('water_outlet_a').human,true);
   go(465);crank(620);step(450);assert.equal(g.waterRoute(),true);assert.ok(g.waterLevel<.12);
-  go(640);interact();assert.ok(g.flags.old_contract_found);go(805);jumpTo(875);assert.equal(g.player.y,560);jumpTo(985);assert.equal(g.player.y,475);jumpTo(1155);step(60);go(1210);step(50);interact();room('lockhouse');go(290);interact();go(710);interact();assert.equal(g.testPipes().ok,false);flush();const correct=[3,1,2,0,0,3,1];for(const i of [1,3,6,0,2,4,5])while(g.pipeRotations[i]!==correct[i])g.rotatePipe(i);assert.ok(g.testPipes().ok);flush();assert.ok(g.flags.pipes_solved);go(1210);interact();room('altar');
+  go(640);interact();assert.ok(g.flags.old_contract_found);go(805);jumpTo(875);assert.equal(g.player.y,560);jumpTo(985);assert.equal(g.player.y,467);jumpTo(1155);step(60);go(1210);step(50);interact();room('lockhouse');go(290);interact();go(710);interact();assert.equal(g.testPipes().ok,false);flush();const correct=[3,1,2,0,0,3,1];for(const i of [1,3,6,0,2,4,5])while(g.pipeRotations[i]!==correct[i])g.rotatePipe(i);assert.ok(g.testPipes().ok);flush();assert.ok(g.flags.pipes_solved);go(1210);interact();room('altar');
   go(845);interact();assert.ok(g.flags.negotiated);go(260);interact();room('lowstreet');go(420);interact();assert.ok(g.flags.elder_helped);go(600);jumpTo(685);jumpTo(800);jumpTo(920);go(860);interact();assert.ok(g.flags.child_helped);go(1200);step(450);go(1110);interact();assert.ok(g.flags.residents_counted);go(1210);interact();room('bellroof');go(160);interact();go(220);jumpTo(315);jumpTo(475);jumpTo(635);jumpTo(810);go(900);interact();go(1000);interact();go(800);interact();assert.ok(g.flags.bell_signal);go(1210);interact();room('altar');assert.ok(g.flags.low_street_evacuated);go(845);interact();assert.equal(g.plan,plan);go(1160);interact();room('reedbank');go(335);jumpTo(420);jumpTo(585);jumpTo(760);interact();assert.ok(g.flags.new_rope);jumpTo(900);go(1105);step(100);interact();go(1210);interact();
   if(plan==='safe'){room('grain');go(335);interact();assert.equal(g.group('grain_bridge').human,true);go(990);interact();assert.ok(g.carryGrain);go(160);interact();assert.ok(g.flags.grain_moved);go(60);interact();}
   room('sluice');go(150);interact();assert.ok(g.flags.sluice_inspected);go(340);interact();assert.equal(g.group('final_bridge').human,true);assert.equal(g.group('final_wall').human,true);
@@ -85,7 +85,7 @@ const otherWinch=new Game();otherWinch.enter('courtyard',false);assert.equal(oth
 const missing=[];const ids=JSON.parse(fs.readFileSync(path.join(__dirname,'../src/asset_data.js'),'utf8').replace(/^window.YU_ASSETS=/,'').replace(/;\s*$/,''));
 for(const room of Object.values(ROOMS)){
   for(const obj of room.objects||[])if(!ids.frames[obj.id])missing.push(obj.id);
-  for(const p of room.platforms)if(!ids.frames[p.art])missing.push(p.art);
+  for(const p of room.platforms)if(!p.hidden&&!ids.frames[p.art])missing.push(p.art);
   for(const group of room.groups||[]){for(const id of [group.human,group.wild])if(!ids.frames[id])missing.push(id);for(const p of group.wildPlatforms)if(!ids.frames[p.art])missing.push(p.art);}
 }
 assert.deepEqual(missing,[]);

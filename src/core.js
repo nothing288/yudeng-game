@@ -23,13 +23,19 @@
         {id:'wall_tree',anchor:[780,440],human:'courtyard_wall',wild:'willow_tree',humanRect:floor(700,300,170,290),wildPlatforms:[ledge(650,520,155,'branch_platform'),ledge(745,440,150,'branch_platform'),ledge(835,360,150,'branch_platform')],draw:{x:800,y:590,w:330,h:340}}],
       interactions:[{id:'shade',x:250,y:590,label:'握住横移绞盘'},{id:'inspect',x:150,y:590,label:'查看晒板旁的刻字'},{id:'exit',x:1160,y:350,label:'沿屋顶进入旧河道'}] },
     channel: { name:'粮仓地下 · 旧河道', subtitle:'第二谜 · 水往哪里走', bg:'granary.png', lightRadius:300, spawn:[105,640],checkpoint:[105,640],ground:[floor(0,640,1280)],
-      platforms:[ledge(820,560,120,'rock_ledge'),ledge(925,475,135,'branch_platform'),ledge(1100,555,110,'rock_ledge')],posts:[{id:'post_channel_far',x:40,y:640},{id:'post_channel',x:520,y:640},{id:'post_channel_right',x:1040,y:640}],actors:[],objects:[],
-      shade:{positions:[280,620,960],y:290,w:100,h:300,control:[465,640]},
-      groups:[{id:'water_inlet',anchor:[350,340],human:'water_seal_closed',wild:'water_seal_open',humanRect:floor(305,300,90,110),wildPlatforms:[],draw:{x:350,y:410,w:125,h:140}},
+      platforms:[
+        {...ledge(551,501,38,'pool_barrier'),hidden:true},
+        {...ledge(791,501,38,'pool_barrier'),hidden:true},
+        ledge(820,560,120,'rock_ledge'),
+        {...ledge(830,467,246),hidden:true},
+        ledge(1100,555,110,'rock_ledge')
+      ],posts:[{id:'post_channel_far',x:40,y:640},{id:'post_channel',x:520,y:640},{id:'post_channel_right',x:1040,y:640}],actors:[],objects:[],
+      shade:{positions:[280,620,960],y:465,w:100,h:125,control:[465,640]},
+      groups:[{id:'water_inlet',anchor:[690,340],human:'water_seal_closed',wild:'water_seal_open',humanRect:floor(645,300,90,110),wildPlatforms:[],draw:{x:690,y:410,w:125,h:140}},
         {id:'water_outlet_a',anchor:[670,500],human:'water_seal_closed',wild:'water_seal_open',humanRect:floor(615,555,90,85),wildPlatforms:[],draw:{x:670,y:640,w:130,h:145}},
         {id:'water_outlet_b',anchor:[760,535],human:'water_seal_closed',wild:'water_seal_open',humanRect:floor(725,565,70,75),wildPlatforms:[],draw:{x:760,y:640,w:125,h:120}}],
       enemy:{x:1090,y:640,min:960,max:1190},
-      interactions:[{id:'inspect',x:240,y:640,label:'查看旧河道刻图'},{id:'shade',x:465,y:640,label:'握住横移绞盘'},{id:'contract',x:640,y:640,label:'查看河龛中的旧契'},{id:'exit',x:1210,y:640,label:'前往河坛'}] },
+      interactions:[{id:'return_courtyard',x:60,y:640,label:'返回后院'},{id:'inspect',x:240,y:640,label:'查看旧河道刻图'},{id:'shade',x:465,y:640,label:'握住横移绞盘'},{id:'contract',x:640,y:640,label:'查看河龛中的旧契'},{id:'exit',x:1210,y:640,label:'前往河坛'}] },
     altar: { name:'河坛',subtitle:'人和河，都要讲清楚',bg:'town_night.png',spawn:[100,590],checkpoint:[100,590],ground:[floor(0,590,1280)],platforms:[],posts:[],
       actors:[{id:'dupo_idle',x:845,y:590,scale:.31},{id:'ferryman',x:470,y:590,scale:.24}],objects:[{id:'town_lamp',x:260,y:590,w:110,h:170}],
       interactions:[{id:'bell',x:260,y:590,label:'敲响渡口的撤离钟'},{id:'dupo',x:845,y:590,label:'与渡婆商议'},{id:'exit',x:1170,y:590,label:'前往水闸'}] },
@@ -227,6 +233,7 @@
         else if(i.id==='exit'){if(!this.flags.ledger_found)this.talk([['七两','扩建账册还没找到。右边高台上那个木匣，去看看。']]);else this.talk([['阿照','入夜后，旧路会回来。我们去后院。'],['七两','把灯放在哪里，可得想清楚。']], 'enter_courtyard');}
       } else if(this.room==='courtyard'){this.flags.wall_tree_solved=true;this.enter('channel');}
       else if(this.room==='channel'){
+        if(i.id==='return_courtyard'){this.enter('courtyard');return;}
         if(i.id==='contract'){if(!this.waterRoute()||this.waterLevel>.12){this.emit('toast',{text:'河龛仍被水淹着。观察水尺和上下游封石，等水退下。'});return;}this.talk(SCRIPT.contract,'old_contract_found');}
         else if(this.flags.old_contract_found)this.enter('altar');else this.talk([['七两','桥底有一枚红印，像是原来的河契。先带上它。']]);
       } else if(this.room==='altar'){
@@ -269,7 +276,13 @@
       if(this.room==='ferry')return this.flags.met_ferryman?'沿右侧道路进入河镇':'与渡口的周叔交谈';
       if(this.room==='town')return !this.flags.met_keeper?'询问禾婶，查明粮仓扩建的情况':!this.flags.ledger_found?'沿台阶登上高处，查看木匣里的账册':'进入右侧后院，等待归山';
       if(this.room==='courtyard')return '穿过后院，到达屋顶上的旧河道入口';
-      if(this.room==='channel')return this.flags.old_contract_found?'带着旧契前往右侧河坛':'查清水流走向，找回河龛中的旧契';
+      if(this.room==='channel'){
+        if(this.flags.old_contract_found)return '带着旧契，从右侧进入地下分水室';
+        if(this.waterRoute())return this.waterLevel>.12?'两段下游已畅通，等水尺降到 12% 或以下':'到蓄水池内的旧契旁，按 E 拾取';
+        if(this.lamp?.id!=='post_channel')return '到蓄水池左侧的灯柱旁，按 E 挂灯';
+        if(!this.shadeControl)return '到灯柱左边的横移绞盘，按 E 握住挡板';
+        return '用 A / D 把挡板移到中间刻线，让上游封住、两段下游畅通';
+      }
       if(this.room==='altar')return !this.flags.negotiated?'带着旧契与渡婆交谈':!this.flags.low_street_evacuated?'敲响左侧撤离钟，让低街居民上高台':!this.plan?'回到渡婆身边，商议开闸方案':'从右侧出发，'+(this.plan==='safe'?'先搬粮，再开闸':'前往旧水闸');
       if(this.room==='grain')return this.flags.grain_moved?'从左侧出口返回水闸':this.carryGrain?'把粮带回左侧渡船':'把灯留在左岸，过桥搬回右岸存粮';
       if(this.room==='sluice')return this.flowTimer>0?'水闸已开，河镇正在恢复':'到达闸台，恢复旧水路';
