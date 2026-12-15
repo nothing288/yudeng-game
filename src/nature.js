@@ -1,4 +1,5 @@
 (function(){'use strict';let ctx,model,images,frames,particles,speaker;const ROOMS=window.YuCore.ROOMS;
+  if(!window.YU_ASSETS.images.includes('street_set.png'))window.YU_ASSETS.images.push('street_set.png');
   const TAU=Math.PI*2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   let lastModel=null,lastPlayer=null,lastDeaths=0,lastTime=0,runPhase=0,climbPhase=0;
   const follower={x:0,groundY:0,face:1,distance:0,samples:[],wasAirborne:false,landing:0};
@@ -200,7 +201,27 @@
     for(const g of r.groups||[]){const state=model.group(g.id),d=state.human&&g.humanDraw?g.humanDraw:g.draw;if(state.human){drawFit(g.human,d.x,d.y,d.w,d.h);if(g.humanRect.oneWay){ctx.strokeStyle='#d7c18b';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(g.humanRect.x,g.humanRect.y);ctx.lineTo(g.humanRect.x+g.humanRect.w,g.humanRect.y);ctx.stroke();}}else{if(g.wild==='water_strip'){drawWater(g.humanRect.x,Math.min(640,g.humanRect.y+30),g.humanRect.w,90,time);}else drawFit(g.wild,d.x,d.y,d.w,d.h);for(const o of g.wildPlatforms)drawPlatform(o,false);}
       glowing(g.anchor[0],g.anchor[1],state.human?'#ddb66b':'#8cbdb0',18);ctx.strokeStyle=state.pending?'#e5c68e99':state.human?'#d8b77488':'#8fc6b588';ctx.lineWidth=1;ctx.beginPath();ctx.arc(g.anchor[0],g.anchor[1],6,0,Math.PI*2);ctx.stroke();}
     for(const o of r.objects){groundShadow(o.x,o.y,Math.min(45,o.w*.35),.2);drawFit(o.id,o.x,o.y,o.w,o.h);}
-    if(model.room==='town'){glowing(890,330,'#e9cb7f',model.flags.ledger_found?0:26);if(!model.flags.ledger_found)drawFit('old_contract',890,345,48,38);sign(930,220,'账册木匣');}
+    if(model.room==='town'){
+      const setIm=images['street_set.png'];
+      if(setIm){
+        const w=550,hgt=Math.round(w*setIm.height/setIm.width),dx=350,dy=623-hgt;
+        ctx.save();
+        if(!window.__setTinted||window.__setTintedSrc!==setIm){
+          const oc=document.createElement('canvas');oc.width=setIm.width;oc.height=setIm.height;
+          const c=oc.getContext('2d');
+          c.filter='brightness(1.5)';c.drawImage(setIm,0,0);c.filter='none';
+          c.globalCompositeOperation='source-atop';
+          c.fillStyle='rgba(255,238,205,0.16)';c.fillRect(0,0,oc.width,oc.height);
+          c.globalCompositeOperation='source-over';
+          window.__setTinted=oc;window.__setTintedSrc=setIm;
+        }
+        ctx.drawImage(window.__setTinted,dx,dy,w,hgt);
+        ctx.restore();
+      }
+      glowing(855,418,'#e9cb7f',model.flags.ledger_found?0:26);
+      if(!model.flags.ledger_found)drawFit('old_contract',855,430,40,32);
+      sign(893,348,'账册木匣');
+    }
     if(model.room==='courtyard'){sign(40,375,'离岸灯柱');sign(340,375,'桥边灯柱');sign(1080,290,'屋顶 → 旧河道');drawFit('river_diagram',150,555,110,60);}
     if(model.room==='channel'){
       const back=r.interactions.find(interaction=>interaction.id==='return_courtyard');
